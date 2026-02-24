@@ -1,19 +1,19 @@
 ## Multi-Agent AI Finance Manager (ShortHills ADK Challenge)
 
-This project implements a **multi-agent financial assistant** using the **Google Agent Development Kit (ADK)**. It ingests raw transaction text, validates and parses it into structured records, runs market research with `google_search`, analyzes spending patterns with custom tools, and produces a Markdown financial advisory report.
+This project implements a **multi-agent financial assistant** using the **Google Agent Development Kit (ADK)** and Gemini models. It ingests raw, natural‑language transaction text, parses it into structured records, enriches it with live market research via `google_search`, analyzes spending patterns with custom tools, and produces a clear, console‑friendly financial report. All outputs are educational only and **not** professional financial advice.
 
 ### Project Structure
-- `agent.py` – Root `SequentialAgent` (`finance_orchestrator`) used as `root_agent`.
+- `agent.py` – Root `SequentialAgent` (`finance_orchestrator`) exposed as `root_agent`.
 - `sub_agents/`
-  - `extractor.py` – `transaction_extraction_agent` (validation + JSON transaction extraction).
+  - `extractor.py` – `transaction_extraction_agent` (natural‑language → structured transactions).
   - `market_research.py` – `market_research_agent` (uses `google_search`).
-  - `analyzer.py` – `financial_analysis_agent` (uses custom analysis tools).
-  - `advisor.py` – `advisory_agent` (final advice + Markdown report).
+  - `analyzer.py` – `financial_analysis_agent` (calls custom analysis tools).
+  - `advisor.py` – `advisory_agent` (final guidance + report assembly).
 - `tools/finance_tools.py` – Custom tools:
-  - `calculate_total_spending`
-  - `categorize_transactions`
-  - `generate_markdown_report`
-- `problem_statement.md` – Challenge-aligned problem and architecture description.
+  - `calculate_total_spending(transactions_json: str)`
+  - `categorize_transactions(transactions_json: str)`
+  - `generate_markdown_report(data_json: str)`
+- `problem_statement.md` – Original assessment brief and architecture description.
 - `requirements.txt` – Python dependencies.
 - `.env.example` – Example environment configuration.
 - `.gitignore` – Ignores `.env`, virtualenvs, and caches.
@@ -40,25 +40,29 @@ This project implements a **multi-agent financial assistant** using the **Google
 From the `ai_finance_manager` directory:
 - **CLI run**:
   ```bash
-  adk run
+  adk run .
   ```
 - **Dev UI / web run**:
   ```bash
-  adk web
+  adk web .
   ```
-The ADK CLI discovers the `root_agent` defined in `agent.py` and exposes an interactive chat UI.
+The ADK CLI discovers the `root_agent` defined in `agent.py` and starts an interactive session (CLI or web) with the multi‑agent pipeline.
 
 ### How to Use
-1. Start `adk run` or `adk web`.
+1. Start `adk run .` or `adk web .`.
 2. Provide a **short paragraph** of raw transaction text, for example:
    > Salary 50000 on 1st Feb, rent 15000, groceries 6000, cab 1200, Netflix 800, SIP investment 5000.
 3. The system will:
-   - Validate your input (non-empty, < 1000 chars, at least one numeric value).
-   - Extract structured transactions.
-   - Fetch market context with `google_search`.
-   - Analyze spending with custom tools.
-   - Generate a Markdown report with educational, non-professional guidance.
+   - Extract a structured list of transactions (date, description, amount, category).
+   - Fetch current savings‑rate, inflation, and best‑practice context via `google_search`.
+   - Use custom tools to compute total spending and per‑category breakdowns.
+   - Generate a terminal‑friendly report with clearly separated sections:
+     - Input summary
+     - Parsed transactions (aligned columns)
+     - Financial analysis
+     - Market research highlights
+     - Personalized, educational guidance
 
 ### Architecture (≤150 words)
-The root `finance_orchestrator` is a `SequentialAgent` that runs four sub-agents in order: `transaction_extraction_agent`, `market_research_agent`, `financial_analysis_agent`, and `advisory_agent`. Each LLM agent uses `output_key` to write to shared session state so later agents can read previous results. The extractor validates and structures user input, the market research agent uses ADK’s built-in `google_search` tool, the analysis agent calls custom Python tools for numeric calculations and categorization, and the advisory agent combines everything into a final Markdown report via `generate_markdown_report`. Errors in tools or malformed intermediate data are surfaced as friendly messages instead of crashing the system.
+The root `finance_orchestrator` is a `SequentialAgent` that runs four sub‑agents in order: `transaction_extraction_agent`, `market_research_agent`, `financial_analysis_agent`, and `advisory_agent`. Each LLM agent uses `output_key` to write to shared session state so later agents can read previous results. The extractor focuses on structuring user input into a `transactions` list, the market research agent uses ADK’s built‑in `google_search` tool, the analysis agent calls the Python tools `calculate_total_spending` and `categorize_transactions` (passing JSON strings for robust, schema‑simple function calling), and the advisory agent combines everything into a final report via `generate_markdown_report`. Errors in tools or malformed intermediate data are handled defensively and surfaced as friendly messages instead of crashing the system.
 
